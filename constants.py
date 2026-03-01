@@ -1,5 +1,13 @@
 """
 このファイルは、固定の文字列や数値などのデータを変数として一括管理するファイルです。
+
+修正履歴：
+- 2026/02/24: オリジナル
+- 2026/03/01:
+  - マジックナンバーの定数化：CHUNK_SIZE、CHUNK_OVERLAP、TEXT_SPLITTER_SEPARATOR、RETRIEVER_TOP_K を追加
+  - ドキュメント分割設定とベクターストア検索設定を定数に変更
+  - SUPPORTED_EXTENSIONSに.txtファイルのサポートを追加
+  - CSVLoaderとTextLoaderに文字コード指定（encoding="utf-8"）を追加
 """
 
 ############################################################
@@ -45,16 +53,32 @@ TEMPERATURE = 0.5
 
 # ==========================================
 # RAG参照用のデータソース系
+# 修正: 2026/3/1: マジックナンバーを定数化、.txtサポート追加、encoding指定追加
 # ==========================================
 RAG_TOP_FOLDER_PATH = "./data"
 SUPPORTED_EXTENSIONS = {
     ".pdf": PyMuPDFLoader,
     ".docx": Docx2txtLoader,
-    ".csv": lambda path: CSVLoader(path, encoding="utf-8")
+    ".csv": lambda path: CSVLoader(path, encoding="utf-8"),
+    ".txt": lambda path: TextLoader(path, encoding="utf-8")
 }
 WEB_URL_LOAD_TARGETS = [
     "https://generative-ai.web-camp.io/"
 ]
+
+
+# ==========================================
+# ドキュメント分割設定  # 追加: 2026/3/1
+# ==========================================
+CHUNK_SIZE = 500
+CHUNK_OVERLAP = 50
+TEXT_SPLITTER_SEPARATOR = "\n"
+
+
+# ==========================================
+# ベクターストア検索設定  # 追加: 2026/3/1
+# ==========================================
+RETRIEVER_TOP_K = 5
 
 
 # ==========================================

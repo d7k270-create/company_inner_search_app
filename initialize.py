@@ -1,5 +1,12 @@
 """
 このファイルは、最初の画面読み込み時にのみ実行される初期化処理が記述されたファイルです。
+
+修正履歴：
+- 2026/02/24: オリジナル
+- 2026/03/01:
+  - マジックナンバーの定数化：constants.pyのCHUNK_SIZE、CHUNK_OVERLAP、TEXT_SPLITTER_SEPARATORを使用
+  - ベクターストア検索設定：RETRIEVER_TOP_K値を定数から取得するように変更
+  - data配下の.txtファイル読み込み対応（初期化エラーを解決）
 """
 
 ############################################################
@@ -121,11 +128,11 @@ def initialize_retriever():
     # 埋め込みモデルの用意
     embeddings = OpenAIEmbeddings()
     
-    # チャンク分割用のオブジェクトを作成
+    # チャンク分割用のオブジェクトを作成  # 追加: 2026/3/1
     text_splitter = CharacterTextSplitter(
-        chunk_size=500,
-        chunk_overlap=50,
-        separator="\n"
+        chunk_size=ct.CHUNK_SIZE,
+        chunk_overlap=ct.CHUNK_OVERLAP,
+        separator=ct.TEXT_SPLITTER_SEPARATOR
     )
 
     # チャンク分割を実施
@@ -134,8 +141,8 @@ def initialize_retriever():
     # ベクターストアの作成
     db = Chroma.from_documents(splitted_docs, embedding=embeddings)
 
-    # ベクターストアを検索するRetrieverの作成
-    st.session_state.retriever = db.as_retriever(search_kwargs={"k": 3})
+    # ベクターストアを検索するRetrieverの作成  # 追加: 2026/3/1
+    st.session_state.retriever = db.as_retriever(search_kwargs={"k": ct.RETRIEVER_TOP_K})
 
 
 def initialize_session_state():

@@ -1,5 +1,13 @@
 """
 このファイルは、画面表示に特化した関数定義のファイルです。
+
+修正履歴：
+- 2026/02/24: オリジナル
+- 2026/03/01:
+    - ラジオボタンと機能説明をサイドバーに表示するよう変更
+    - 注意文「具体的に入力した方が期待通りの回答を得やすいです。」をメイン画面に追加
+    - ラジオボタンと「社内文書検索」の機能説明の間に分割線を追加
+    - 検索結果にページ番号を表示する機能を追加（0始まりなので+1している）
 """
 
 ############################################################
@@ -24,11 +32,14 @@ def display_app_title():
 def display_select_mode():
     """
     回答モードのラジオボタンを表示
+
+    修正履歴:
+    - 2026/3/1: ラジオボタンをサイドバーに移動し、「利用目的」見出しを追加
     """
-    # 回答モードを選択する用のラジオボタンを表示
-    col1, col2 = st.columns([100, 1])
-    with col1:
-        # 「label_visibility="collapsed"」とすることで、ラジオボタンを非表示にする
+    # 回答モードを選択する用のラジオボタンをサイドバーに表示
+    with st.sidebar:
+        st.markdown("**利用目的**")
+        # 「label_visibility="collapsed"」とすることで、ラジオボタンのラベルを非表示にする
         st.session_state.mode = st.radio(
             label="",
             options=[ct.ANSWER_MODE_1, ct.ANSWER_MODE_2],
@@ -39,10 +50,20 @@ def display_select_mode():
 def display_initial_ai_message():
     """
     AIメッセージの初期表示
+
+    修正履歴:
+    - 2026/3/1: 注意文を黄色背景でメイン画面に表示
+    - 2026/3/1: 「社内文書検索」以降の機能説明をサイドバーに表示
+    - 2026/3/1: ラジオボタンと機能説明の間に分割線を追加
     """
     with st.chat_message("assistant"):
         # 「st.success()」とすると緑枠で表示される
         st.markdown("こんにちは。私は社内文書の情報をもとに回答する生成AIチャットボットです。上記で利用目的を選択し、画面下部のチャット欄からメッセージを送信してください。")
+        # 入力の具体化を促す注意文を表示
+        st.warning("具体的に入力した方が期待通りの回答を得やすいです。", icon=ct.WARNING_ICON)
+
+    with st.sidebar:
+        st.divider()
 
         # 「社内文書検索」の機能説明
         st.markdown("**【「社内文書検索」を選択した場合】**")
@@ -61,6 +82,9 @@ def display_initial_ai_message():
 def display_conversation_log():
     """
     会話ログの一覧表示
+
+    修正履歴:
+    - 2026/3/1: 検索結果のページ番号表示を追加（0始まりのため表示時に+1）
     """
     # 会話ログのループ処理
     for message in st.session_state.messages:
@@ -86,9 +110,9 @@ def display_conversation_log():
 
                         # 参照元のありかに応じて、適したアイコンを取得
                         icon = utils.get_source_icon(message['content']['main_file_path'])
-                        # 参照元ドキュメントのページ番号が取得できた場合にのみ、ページ番号を表示
+                        # 参照元ドキュメントのページ番号が取得できた場合にのみ、ページ番号を表示（0始まりなので+1して表示）
                         if "main_page_number" in message["content"]:
-                            st.success(f"{message['content']['main_file_path']}", icon=icon)
+                            st.success(f"{message['content']['main_file_path']} （ページNo.{message['content']['main_page_number'] + 1}）", icon=icon)
                         else:
                             st.success(f"{message['content']['main_file_path']}", icon=icon)
                         
@@ -103,9 +127,9 @@ def display_conversation_log():
                             for sub_choice in message["content"]["sub_choices"]:
                                 # 参照元のありかに応じて、適したアイコンを取得
                                 icon = utils.get_source_icon(sub_choice['source'])
-                                # 参照元ドキュメントのページ番号が取得できた場合にのみ、ページ番号を表示
+                                # 参照元ドキュメントのページ番号が取得できた場合にのみ、ページ番号を表示（0始まりなので+1して表示）
                                 if "page_number" in sub_choice:
-                                    st.info(f"{sub_choice['source']}", icon=icon)
+                                    st.info(f"{sub_choice['source']} （ページNo.{sub_choice['page_number'] + 1}）", icon=icon)
                                 else:
                                     st.info(f"{sub_choice['source']}", icon=icon)
                     # ファイルのありかの情報が取得できなかった場合、LLMからの回答のみ表示
@@ -134,6 +158,9 @@ def display_search_llm_response(llm_response):
     """
     「社内文書検索」モードにおけるLLMレスポンスを表示
 
+    修正履歴:
+    - 2026/3/1: 検索結果のページ番号表示を追加（0始まりのため表示時に+1）
+
     Args:
         llm_response: LLMからの回答
 
@@ -155,12 +182,12 @@ def display_search_llm_response(llm_response):
         
         # 参照元のありかに応じて、適したアイコンを取得
         icon = utils.get_source_icon(main_file_path)
-        # ページ番号が取得できた場合のみ、ページ番号を表示（ドキュメントによっては取得できない場合がある）
+        # ページ番号が取得できた場合のみ、ページ番号を表示（ドキュメントによっては取得できない場合がある）0始まりなので+1して表示
         if "page" in llm_response["context"][0].metadata:
             # ページ番号を取得
             main_page_number = llm_response["context"][0].metadata["page"]
             # 「メインドキュメントのファイルパス」と「ページ番号」を表示
-            st.success(f"{main_file_path}", icon=icon)
+            st.success(f"{main_file_path} （ページNo.{main_page_number + 1}）", icon=icon)
         else:
             # 「メインドキュメントのファイルパス」を表示
             st.success(f"{main_file_path}", icon=icon)
@@ -213,10 +240,10 @@ def display_search_llm_response(llm_response):
             for sub_choice in sub_choices:
                 # 参照元のありかに応じて、適したアイコンを取得
                 icon = utils.get_source_icon(sub_choice['source'])
-                # ページ番号が取得できない場合のための分岐処理
+                # ページ番号が取得できない場合のための分岐処理（0始まりなので+1して表示）
                 if "page_number" in sub_choice:
                     # 「サブドキュメントのファイルパス」と「ページ番号」を表示
-                    st.info(f"{sub_choice['source']}", icon=icon)
+                    st.info(f"{sub_choice['source']} （ページNo.{sub_choice['page_number'] + 1}）", icon=icon)
                 else:
                     # 「サブドキュメントのファイルパス」を表示
                     st.info(f"{sub_choice['source']}", icon=icon)
@@ -266,6 +293,10 @@ def display_contact_llm_response(llm_response):
 
     Returns:
         LLMからの回答を画面表示用に整形した辞書データ
+
+    修正履歴:
+    - 2026/3/1: 情報源にページ番号表示を追加（0始まりのため表示時に+1）
+
     """
     # LLMからの回答を表示
     st.markdown(llm_response["answer"])
@@ -295,8 +326,8 @@ def display_contact_llm_response(llm_response):
             if "page" in document.metadata:
                 # ページ番号を取得
                 page_number = document.metadata["page"]
-                # 「ファイルパス」と「ページ番号」
-                file_info = f"{file_path}"
+                # 「ファイルパス」と「ページ番号」（0始まりなので+1して表示）
+                file_info = f"{file_path} （ページNo.{page_number + 1}）"
             else:
                 # 「ファイルパス」のみ
                 file_info = f"{file_path}"
